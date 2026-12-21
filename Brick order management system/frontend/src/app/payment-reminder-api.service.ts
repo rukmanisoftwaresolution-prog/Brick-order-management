@@ -8,6 +8,10 @@ import { PaymentReminderChannel } from './invoice-api.service';
 export class PaymentReminderApiService {
   private readonly http = inject(HttpClient);
 
+  availability(): Observable<ApiResponse<Record<PaymentReminderChannel, boolean>>> {
+    return this.http.get<ApiResponse<Record<PaymentReminderChannel, boolean>>>('/api/v1/payment-reminders/availability');
+  }
+
   send(customerId: number, invoiceId: number, channel: PaymentReminderChannel): Observable<ApiResponse<void>> {
     return this.http.post<ApiResponse<void>>(`/api/v1/customers/${customerId}/payment-reminders`, { invoiceId, channel });
   }

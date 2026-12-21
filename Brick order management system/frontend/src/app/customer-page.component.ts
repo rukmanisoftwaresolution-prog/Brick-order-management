@@ -25,6 +25,12 @@ import { PaymentReminderApiService } from './payment-reminder-api.service';
         <select class="filter" aria-label="Filter by status" [value]="activeFilter()" (change)="changeFilter($event)">
           <option value="all">All statuses</option><option value="true">Active</option><option value="false">Inactive</option>
         </select>
+        <select class="filter" aria-label="Filter by priority" [value]="priorityFilter()" (change)="changePriorityFilter($event)">
+          <option value="all">All priorities</option><option value="P1">P1 – High</option><option value="P2">P2 – Medium</option><option value="P3">P3 – Low</option><option value="P4">P4 – Normal</option>
+        </select>
+        <select class="filter" aria-label="Priority sort direction" [value]="priorityDirection()" (change)="changePriorityDirection($event)">
+          <option value="asc">Priority ascending</option><option value="desc">Priority descending</option>
+        </select>
         <button class="secondary-action" type="button" (click)="search()"><mat-icon>search</mat-icon>Search</button>
       </section>
 
@@ -32,10 +38,11 @@ import { PaymentReminderApiService } from './payment-reminder-api.service';
         @if (loading()) { <div class="empty-state">Loading customers...</div> }
         @else if (customers().length === 0) { <div class="empty-state"><mat-icon>groups</mat-icon><strong>No customers found</strong><span>Adjust the search or add a customer to get started.</span></div> }
         @else {
-          <div class="table-scroll"><table><thead><tr><th>CODE / CUSTOMER</th><th>CONTACT</th><th>LOCATION</th><th>OUTSTANDING</th><th>STATUS</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+          <div class="table-scroll"><table><thead><tr><th>CODE / CUSTOMER</th><th>PRIORITY</th><th>CONTACT</th><th>LOCATION</th><th>OUTSTANDING</th><th>STATUS</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
             <tbody>@for (customer of customers(); track customer.id) {
               <tr>
                 <td><strong class="customer-name">{{ customer.customerName }}</strong><small class="customer-code">{{ customer.customerCode }} · {{ customer.customerType }}</small></td>
+                <td><span class="priority-pill" [ngClass]="priorityClass(customer.priority)">{{ priorityLabel(customer.priority) }}</span></td>
                 <td>{{ customer.mobileNumber || '—' }}<small class="secondary-text">{{ customer.email || 'No email' }}</small></td>
                 <td>{{ customer.city || '—' }}<small class="secondary-text">{{ customer.state || '' }}</small></td>
                 <td class="money">{{ customer.outstandingAmount | currency:'INR':'symbol':'1.0-2' }}</td>
@@ -58,6 +65,7 @@ import { PaymentReminderApiService } from './payment-reminder-api.service';
                 <label>Customer code<input formControlName="customerCode" maxlength="30" required></label>
                 <label>Customer name<input formControlName="customerName" maxlength="160" required></label>
                 <label>Customer type<select formControlName="customerType"><option value="BUSINESS">Business</option><option value="INDIVIDUAL">Individual</option></select></label>
+                <label>Priority<select formControlName="priority"><option value="P1">P1 – High</option><option value="P2">P2 – Medium</option><option value="P3">P3 – Low</option><option value="P4">P4 – Normal</option></select></label>
                 <label>GST number<input formControlName="gstNumber" maxlength="15"></label>
                 <label>Contact person<input formControlName="contactPerson" maxlength="120"></label>
                 <label>Mobile number<input formControlName="mobileNumber" maxlength="20" inputmode="tel"></label>
@@ -90,9 +98,9 @@ import { PaymentReminderApiService } from './payment-reminder-api.service';
                   @if (selectedReminderInvoice(); as invoice) {
                     <div class="reminder-summary wide"><span>Invoice {{ invoice.invoiceNumber }} · Order {{ invoice.orderNumber }}</span><span>Total {{ invoice.invoiceAmount | currency:'INR':'symbol':'1.2-2' }}</span><span>Paid {{ invoice.paidAmount | currency:'INR':'symbol':'1.2-2' }}</span><strong>Outstanding {{ invoice.outstandingAmount | currency:'INR':'symbol':'1.2-2' }}</strong><small>Please contact the Brickworks accounts team and quote the invoice number for payment instructions.</small></div>
                   }
-                  <label class="wide">Channel<select formControlName="channel"><option value="WHATSAPP">WhatsApp</option><option value="SMS">SMS</option></select></label>
+                  <label class="wide">Channel<select formControlName="channel"><option value="WHATSAPP" [disabled]="!reminderAvailability().WHATSAPP">WhatsApp{{ reminderAvailability().WHATSAPP ? '' : ' (not configured)' }}</option><option value="SMS" [disabled]="!reminderAvailability().SMS">SMS{{ reminderAvailability().SMS ? '' : ' (not configured)' }}</option></select></label>
                 </div>
-                <footer class="form-actions"><button class="secondary-action" type="button" (click)="closeReminder()">Cancel</button><button class="primary-action" type="submit" [disabled]="sendingReminder() || reminderForm.invalid || reminderInvoices().length === 0">{{ sendingReminder() ? 'Sending...' : 'Send reminder' }}</button></footer>
+                <footer class="form-actions"><button class="secondary-action" type="button" (click)="closeReminder()">Cancel</button><button class="primary-action" type="submit" [disabled]="sendingReminder() || reminderForm.invalid || reminderInvoices().length === 0 || !reminderAvailability()[reminderForm.controls.channel.value]">{{ sendingReminder() ? 'Sending...' : 'Send reminder' }}</button></footer>
               </form>
             }
           </section>
@@ -107,6 +115,7 @@ import { PaymentReminderApiService } from './payment-reminder-api.service';
     .toolbar { display:flex; gap:9px; margin-bottom:12px; }.search-box { display:flex; align-items:center; gap:8px; flex:1; min-width:160px; max-width:440px; height:37px; padding:0 10px; background:#fff; border:1px solid #e1e6e1; border-radius:5px; color:#829088; }.search-box mat-icon { width:17px; height:17px; font-size:17px; }.search-box input { width:100%; min-width:0; border:0; outline:0; color:var(--ink); font-size:11px; }.filter { min-width:132px; padding:0 9px; color:#56655c; background:#fff; border:1px solid #e1e6e1; border-radius:5px; font-size:11px; }
     .table-panel { overflow:hidden; background:#fff; border:1px solid var(--line); border-radius:7px; }.table-scroll { overflow-x:auto; }table { width:100%; border-collapse:collapse; text-align:left; white-space:nowrap; }th { padding:12px 14px; color:#89948d; background:#fafbf9; border-bottom:1px solid var(--line); font-size:8px; font-weight:700; letter-spacing:.6px; }td { padding:12px 14px; color:#58675e; border-bottom:1px solid #eef0ed; font-size:10px; }tbody tr:last-child td { border-bottom:0; }.customer-name,.customer-code,.secondary-text { display:block; }.customer-name { color:#2b3d34; font-size:11px; }.customer-code,.secondary-text { margin-top:4px; color:#929b95; font-size:9px; }.money { color:#2d5042; font-weight:600; }.status-pill { padding:4px 7px; color:#397857; background:#edf5ef; border-radius:4px; font-size:9px; }.status-pill.inactive { color:#77827b; background:#eff1ef; }.row-actions { text-align:right; }.row-actions button,.pagination button,.close-button { display:inline-grid; place-items:center; width:30px; height:30px; padding:0; color:#6f7e75; background:transparent; border:0; border-radius:4px; cursor:pointer; }.row-actions button:hover,.pagination button:not(:disabled):hover,.close-button:hover { background:#f0f3f0; }.row-actions mat-icon,.pagination mat-icon,.close-button mat-icon { width:17px; height:17px; font-size:17px; }
     .pagination { display:flex; align-items:center; justify-content:space-between; padding:9px 13px; border-top:1px solid var(--line); color:#78847d; font-size:10px; }.pagination > div { display:flex; align-items:center; gap:9px; }.pagination button:disabled { opacity:.35; cursor:default; }.row-actions button:disabled{opacity:.35;cursor:default}.reminder-summary{display:grid;gap:6px;padding:12px;background:#f2f6f2;border-radius:5px;color:#41564b;font-size:10px}.reminder-summary strong{color:#24554b}.reminder-summary small{color:#77827b;line-height:1.5}
+    .priority-pill { display:inline-block; padding:4px 7px; border-radius:4px; font-size:9px; font-weight:700; }.priority-p1 { color:#9d3f38; background:#faeae8; }.priority-p2 { color:#9a6b18; background:#fbf3df; }.priority-p3 { color:#397857; background:#edf5ef; }.priority-p4 { color:#647068; background:#eff1ef; }
     .empty-state { min-height:200px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; color:#89948d; font-size:11px; }.empty-state mat-icon { color:#95a79c; }.empty-state strong { color:#43534a; font-size:12px; }
     .feedback { margin:0 0 12px; padding:10px 12px; border-radius:5px; font-size:11px; }.feedback.success { color:#286346; background:#edf6ef; }.feedback.error { color:#9d4c38; background:#fbefeb; }
     .dialog-backdrop { position:fixed; z-index:50; inset:0; display:grid; place-items:center; padding:18px; background:#15251f66; }.customer-dialog { width:min(660px,100%); max-height:min(90vh,820px); overflow:auto; padding:20px; background:#fff; border-radius:7px; box-shadow:0 20px 60px #10201833; }.customer-dialog > header { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:16px; }.customer-dialog h2 { margin:0; color:#20332a; font:700 20px Manrope,sans-serif; }.form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px 13px; }.form-grid label { display:grid; gap:5px; color:#647168; font-size:10px; font-weight:600; }.form-grid input:not([type=checkbox]),.form-grid select { width:100%; height:35px; padding:0 9px; border:1px solid #dfe5df; border-radius:4px; color:#27372e; background:#fff; font-size:11px; }.form-grid .wide { grid-column:1/-1; }.form-grid .check-label { display:flex; align-items:center; gap:8px; padding-top:19px; }.form-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:19px; }.visually-hidden { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
@@ -126,6 +135,8 @@ export class CustomerPageComponent implements OnInit {
   readonly message = signal('');
   readonly searchText = signal('');
   readonly activeFilter = signal('all');
+  readonly priorityFilter = signal('all');
+  readonly priorityDirection = signal<'asc' | 'desc'>('asc');
   readonly pageNumber = signal(0);
   readonly totalElements = signal(0);
   readonly totalPages = signal(1);
@@ -136,10 +147,12 @@ export class CustomerPageComponent implements OnInit {
   readonly reminderLoading = signal(false);
   readonly sendingReminder = signal(false);
   readonly reminderError = signal('');
+  readonly reminderAvailability = signal<Record<PaymentReminderChannel, boolean>>({ WHATSAPP: false, SMS: false });
   readonly form = this.formBuilder.group({
     customerCode: ['', [Validators.required, Validators.maxLength(30)]],
     customerName: ['', [Validators.required, Validators.maxLength(160)]],
     customerType: ['BUSINESS', Validators.required],
+    priority: ['P4', Validators.required],
     gstNumber: ['', Validators.maxLength(15)],
     panNumber: ['', Validators.maxLength(10)],
     address: ['', Validators.maxLength(250)],
@@ -154,17 +167,22 @@ export class CustomerPageComponent implements OnInit {
   });
   readonly reminderForm = this.formBuilder.group({
     invoiceId: [null as number | null, Validators.required],
-    channel: ['WHATSAPP' as PaymentReminderChannel, Validators.required]
+    channel: this.formBuilder.nonNullable.control('WHATSAPP' as PaymentReminderChannel, Validators.required)
   });
 
   ngOnInit(): void {
     this.loadCustomers();
+    this.reminderApi.availability().subscribe({
+      next: (response) => this.reminderAvailability.set(response.data),
+      error: () => this.reminderAvailability.set({ WHATSAPP: false, SMS: false })
+    });
   }
 
   loadCustomers(): void {
     this.loading.set(true);
     this.error.set('');
-    this.api.list(this.searchText(), this.activeFilter(), this.pageNumber(), 20).subscribe({
+    this.api.list(this.searchText(), this.activeFilter(), this.priorityFilter(), this.priorityDirection(),
+      this.pageNumber(), 20).subscribe({
       next: (response) => {
         const result: PageResult<Customer> = response.data;
         this.customers.set(result.content);
@@ -189,6 +207,24 @@ export class CustomerPageComponent implements OnInit {
     this.search();
   }
 
+  changePriorityFilter(event: Event): void {
+    this.priorityFilter.set((event.target as HTMLSelectElement).value);
+    this.search();
+  }
+
+  changePriorityDirection(event: Event): void {
+    this.priorityDirection.set((event.target as HTMLSelectElement).value as 'asc' | 'desc');
+    this.search();
+  }
+
+  priorityLabel(priority: string): string {
+    return ({ P1: 'P1 – High', P2: 'P2 – Medium', P3: 'P3 – Low', P4: 'P4 – Normal' } as Record<string, string>)[priority] || priority;
+  }
+
+  priorityClass(priority: string): string {
+    return `priority-${priority.toLowerCase()}`;
+  }
+
   changePage(delta: number): void {
     this.pageNumber.update((page) => page + delta);
     this.loadCustomers();
@@ -197,7 +233,7 @@ export class CustomerPageComponent implements OnInit {
   openCreate(): void {
     this.editingCustomer.set(null);
     this.formError.set('');
-    this.form.reset({ customerCode: '', customerName: '', customerType: 'BUSINESS', creditLimit: 0, active: true });
+    this.form.reset({ customerCode: '', customerName: '', customerType: 'BUSINESS', priority: 'P4', creditLimit: 0, active: true });
     this.formOpen.set(true);
   }
 
@@ -253,7 +289,10 @@ export class CustomerPageComponent implements OnInit {
     this.reminderCustomer.set(customer);
     this.reminderError.set('');
     this.reminderInvoices.set([]);
-    this.reminderForm.reset({ invoiceId: null, channel: 'WHATSAPP' });
+    const defaultChannel: PaymentReminderChannel =
+      this.reminderAvailability().WHATSAPP ? 'WHATSAPP' :
+      this.reminderAvailability().SMS ? 'SMS' : 'WHATSAPP';
+    this.reminderForm.reset({ invoiceId: null, channel: defaultChannel });
     this.reminderLoading.set(true);
     this.invoiceApi.openForCustomer(customer.id).subscribe({
       next: (response) => {
@@ -284,9 +323,13 @@ export class CustomerPageComponent implements OnInit {
     const customer = this.reminderCustomer();
     const value = this.reminderForm.getRawValue();
     if (!customer || this.reminderForm.invalid || value.invoiceId === null || this.sendingReminder()) return;
+    if (!this.reminderAvailability()[value.channel]) {
+      this.reminderError.set('The selected reminder channel is not configured.');
+      return;
+    }
     this.sendingReminder.set(true);
     this.reminderError.set('');
-    this.reminderApi.send(customer.id, value.invoiceId, value.channel!)
+    this.reminderApi.send(customer.id, value.invoiceId, value.channel)
       .subscribe({
         next: (response) => {
           this.message.set(response.message);

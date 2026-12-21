@@ -14,6 +14,7 @@ describe('CustomerPageComponent payment reminders', () => {
     customerCode: 'C-004',
     customerName: 'Brick House',
     customerType: 'BUSINESS',
+    priority: 'P4',
     gstNumber: null,
     panNumber: null,
     address: null,
@@ -46,7 +47,13 @@ describe('CustomerPageComponent payment reminders', () => {
   };
 
   beforeEach(async () => {
-    reminderApi = jasmine.createSpyObj<PaymentReminderApiService>('PaymentReminderApiService', ['send']);
+    reminderApi = jasmine.createSpyObj<PaymentReminderApiService>('PaymentReminderApiService', ['send', 'availability']);
+    reminderApi.availability.and.returnValue(of({
+      success: true,
+      message: '',
+      timestamp: '',
+      data: { WHATSAPP: false, SMS: false }
+    }));
     reminderApi.send.and.returnValue(throwError(() => new HttpErrorResponse({
       status: 503,
       error: { message: 'WHATSAPP reminders are unavailable because no configured provider is available.' }
@@ -69,17 +76,61 @@ describe('CustomerPageComponent payment reminders', () => {
     fixture.detectChanges();
   });
 
-  it('shows provider-unavailable feedback and does not report a reminder sent', () => {
+  it('shows provider-unavailable feedback and does not call the API', () => {
     const component = fixture.componentInstance;
     component.openReminder(customer);
     component.reminderForm.controls.invoiceId.setValue(9);
     component.sendReminder();
     fixture.detectChanges();
 
-    expect(reminderApi.send).toHaveBeenCalledWith(4, 9, 'WHATSAPP');
-    expect(fixture.nativeElement.textContent).toContain('no configured provider is available');
+    expect(reminderApi.send).not.toHaveBeenCalled();
+    expect(component.reminderError()).toBe('The selected reminder channel is not configured.');
     expect(component.message()).toBe('');
   });
+
+  it('disables Send reminder when WhatsApp is unavailable', () => {
+    const component = fixture.componentInstance;
+    component.reminderAvailability.set({ WHATSAPP: false, SMS: false });
+    component.openReminder(customer);
+    fixture.detectChanges();
+
+    expect(sendReminderButton(fixture).disabled).toBeTrue();
+  });
+
+  it('disables Send reminder when SMS is unavailable', () => {
+    const component = fixture.componentInstance;
+    component.reminderAvailability.set({ WHATSAPP: false, SMS: false });
+    component.openReminder(customer);
+    component.reminderForm.controls.channel.setValue('SMS');
+    fixture.detectChanges();
+
+    expect(sendReminderButton(fixture).disabled).toBeTrue();
+  });
+
+  it('allows an available channel to proceed normally', () => {
+    const component = fixture.componentInstance;
+    reminderApi.send.and.returnValue(of({
+      success: true,
+      message: 'Reminder sent.',
+      timestamp: '',
+      data: undefined as void
+    }));
+    component.reminderAvailability.set({ WHATSAPP: true, SMS: false });
+    component.openReminder(customer);
+    component.reminderForm.controls.invoiceId.setValue(9);
+    component.sendReminder();
+    fixture.detectChanges();
+
+    expect(reminderApi.send).toHaveBeenCalledWith(4, 9, 'WHATSAPP');
+    expect(component.message()).toBe('Reminder sent.');
+  });
+
+  function sendReminderButton(currentFixture: ComponentFixture<CustomerPageComponent>): HTMLButtonElement {
+    const buttons = currentFixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>;
+    const button = Array.from(buttons)
+      .find((candidate) => candidate.textContent?.trim().toLowerCase() === 'send reminder') as HTMLButtonElement;
+    return button;
+  }
 
   function responseWith(content: Customer[]): ApiResponse<PageResult<Customer>> {
     return { success: true, message: '', timestamp: '', data: page(content) };

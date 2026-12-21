@@ -23,6 +23,7 @@ describe('PaymentStatementPdfService', () => {
     customerCode: 'C-005',
     customerName: 'Brick House',
     customerType: 'BUSINESS',
+    priority: 'P4',
     gstNumber: null,
     panNumber: null,
     address: '12 Market Road',

@@ -11,6 +11,7 @@ public record CustomerRequest(
         @NotBlank @Size(max = 30) String customerCode,
         @NotBlank @Size(max = 160) String customerName,
         @NotNull CustomerType customerType,
+        @NotNull CustomerPriority priority,
         @Size(max = 15) String gstNumber,
         @Size(max = 10) String panNumber,
         @Size(max = 250) String address,

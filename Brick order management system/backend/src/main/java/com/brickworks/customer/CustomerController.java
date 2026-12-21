@@ -30,8 +30,9 @@ public class CustomerController {
     public ResponseEntity<ApiResponse<Page<CustomerView>>> search(
             @RequestParam(required = false) String q,
             @RequestParam(required = false) Boolean active,
-            @PageableDefault(size = 20, sort = "customerName") Pageable pageable) {
-        return ResponseEntity.ok(ApiResponse.ok("Customers loaded.", service.search(q, active, pageable)));
+            @RequestParam(required = false) CustomerPriority priority,
+            @PageableDefault(size = 20, sort = {"priority", "customerName"}) Pageable pageable) {
+        return ResponseEntity.ok(ApiResponse.ok("Customers loaded.", service.search(q, active, priority, pageable)));
     }
 
     @GetMapping("/{id}")
