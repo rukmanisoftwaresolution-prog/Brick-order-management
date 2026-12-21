@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.GetMapping;
 
 @RestController
 @RequestMapping("/api/v1/customers/{customerId}/payment-reminders")
@@ -23,5 +24,10 @@ public class PaymentReminderController {
                                                   @Valid @RequestBody PaymentReminderRequest request) {
         service.send(customerId, request);
         return ResponseEntity.ok(ApiResponse.ok("Payment reminder sent.", null));
+    }
+
+    @GetMapping
+    public ResponseEntity<ApiResponse<java.util.List<PaymentReminderHistory>>> history(@PathVariable long customerId) {
+        return ResponseEntity.ok(ApiResponse.ok("Payment reminder history loaded.", service.history(customerId)));
     }
 }

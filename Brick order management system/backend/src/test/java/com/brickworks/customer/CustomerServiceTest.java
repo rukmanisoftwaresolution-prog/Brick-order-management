@@ -59,7 +59,7 @@ class CustomerServiceTest {
     }
 
     private CustomerRequest request(String code, String name, String gstNumber) {
-        return new CustomerRequest(code, name, CustomerType.BUSINESS, gstNumber, null, null, null, null, null,
+        return new CustomerRequest(code, name, CustomerType.BUSINESS, CustomerPriority.P4, gstNumber, null, null, null, null, null,
                 null, null, null, BigDecimal.ZERO, true);
     }
 }

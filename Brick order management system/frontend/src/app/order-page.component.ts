@@ -70,7 +70,7 @@ export class OrderPageComponent implements OnInit {
   ngOnInit(): void {
     this.loadOrders();
     forkJoin({
-      customers: this.customerApi.list('', 'true', 0, 100),
+      customers: this.customerApi.list('', 'true', 'all', 'asc', 0, 100),
       products: this.api.products()
     }).subscribe({
       next: (result) => { this.customers.set(result.customers.data.content); this.products.set(result.products.data.content.filter((product) => product.active)); },

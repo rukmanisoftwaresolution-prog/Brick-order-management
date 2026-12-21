@@ -18,9 +18,9 @@ public class CustomerService {
         this.mapper = mapper;
     }
 
-    public Page<CustomerView> search(String term, Boolean active, Pageable pageable) {
+    public Page<CustomerView> search(String term, Boolean active, CustomerPriority priority, Pageable pageable) {
         String normalizedTerm = term == null ? "" : term.trim();
-        return repository.search(normalizedTerm, active, pageable).map(mapper::toView);
+        return repository.search(normalizedTerm, active, priority, pageable).map(mapper::toView);
     }
 
     public CustomerView get(long id) {

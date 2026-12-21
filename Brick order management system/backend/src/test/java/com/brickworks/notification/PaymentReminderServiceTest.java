@@ -66,7 +66,7 @@ class PaymentReminderServiceTest {
             assertEquals(new BigDecimal("2000.00"), message.paidAmount());
             assertEquals(new BigDecimal("3000.00"), message.outstandingAmount());
             org.junit.jupiter.api.Assertions.assertTrue(message.message().contains("payment instructions"));
-            return null;
+            return new PaymentReminderProviderResult(true, "provider-ref", "{}");
         }).when(provider).send(any(PaymentReminderMessage.class));
 
         new PaymentReminderService(invoices, payments, List.of(provider))

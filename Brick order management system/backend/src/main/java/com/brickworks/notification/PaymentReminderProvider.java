@@ -5,5 +5,5 @@ public interface PaymentReminderProvider {
 
     boolean isConfigured();
 
-    void send(PaymentReminderMessage message);
+    PaymentReminderProviderResult send(PaymentReminderMessage message);
 }

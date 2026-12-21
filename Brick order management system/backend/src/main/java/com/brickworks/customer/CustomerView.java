@@ -8,6 +8,7 @@ public record CustomerView(
         String customerCode,
         String customerName,
         CustomerType customerType,
+        CustomerPriority priority,
         String gstNumber,
         String panNumber,
         String address,

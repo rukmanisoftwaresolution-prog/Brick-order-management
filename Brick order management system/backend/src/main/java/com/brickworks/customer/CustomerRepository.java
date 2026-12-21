@@ -37,6 +37,8 @@ public interface CustomerRepository extends JpaRepository<Customer, Long> {
                 or lower(c.customerName) like lower(concat('%', :term, '%'))
                 or lower(c.mobileNumber) like lower(concat('%', :term, '%')))
               and (:active is null or c.active = :active)
+              and (:priority is null or c.priority = :priority)
             """)
-    Page<Customer> search(@Param("term") String term, @Param("active") Boolean active, Pageable pageable);
+    Page<Customer> search(@Param("term") String term, @Param("active") Boolean active,
+                          @Param("priority") CustomerPriority priority, Pageable pageable);
 }

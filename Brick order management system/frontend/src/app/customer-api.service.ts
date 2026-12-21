@@ -22,6 +22,7 @@ export interface Customer {
   customerCode: string;
   customerName: string;
   customerType: 'INDIVIDUAL' | 'BUSINESS';
+  priority: 'P1' | 'P2' | 'P3' | 'P4';
   gstNumber: string | null;
   panNumber: string | null;
   address: string | null;
@@ -43,10 +44,16 @@ export class CustomerApiService {
   private readonly http = inject(HttpClient);
   private readonly endpoint = '/api/v1/customers';
 
-  list(query: string, active: string, page: number, size: number): Observable<ApiResponse<PageResult<Customer>>> {
-    let params = new HttpParams().set('page', page).set('size', size).set('sort', 'customerName,asc');
+  list(query: string, active: string, priority: string, priorityDirection: 'asc' | 'desc',
+       page: number, size: number): Observable<ApiResponse<PageResult<Customer>>> {
+    let params = new HttpParams()
+      .set('page', page)
+      .set('size', size)
+      .append('sort', `priority,${priorityDirection}`)
+      .append('sort', 'customerName,asc');
     if (query.trim()) params = params.set('q', query.trim());
     if (active !== 'all') params = params.set('active', active);
+    if (priority !== 'all') params = params.set('priority', priority);
     return this.http.get<ApiResponse<PageResult<Customer>>>(this.endpoint, { params });
   }
 

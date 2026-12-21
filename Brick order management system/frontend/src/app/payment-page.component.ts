@@ -125,7 +125,7 @@ export class PaymentPageComponent implements OnInit {
 
   ngOnInit(): void {
     this.load();
-    this.customerApi.list('', 'true', 0, 100).subscribe({
+    this.customerApi.list('', 'true', 'all', 'asc', 0, 100).subscribe({
       next: (response) => this.customers.set(response.data.content),
       error: () => this.error.set('Could not load active customers.')
     });

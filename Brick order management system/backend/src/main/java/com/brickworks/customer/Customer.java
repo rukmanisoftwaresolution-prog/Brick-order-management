@@ -44,6 +44,11 @@ public class Customer {
     @Column(name = "customer_type", nullable = false, length = 20)
     private CustomerType customerType;
 
+    @NotNull
+    @Enumerated(EnumType.STRING)
+    @Column(name = "priority", nullable = false, length = 2)
+    private CustomerPriority priority = CustomerPriority.P4;
+
     @Size(max = 15)
     @Column(name = "gst_number", length = 15)
     private String gstNumber;
@@ -123,6 +128,8 @@ public class Customer {
     public void setCustomerName(String customerName) { this.customerName = customerName; }
     public CustomerType getCustomerType() { return customerType; }
     public void setCustomerType(CustomerType customerType) { this.customerType = customerType; }
+    public CustomerPriority getPriority() { return priority; }
+    public void setPriority(CustomerPriority priority) { this.priority = priority; }
     public String getGstNumber() { return gstNumber; }
     public void setGstNumber(String gstNumber) { this.gstNumber = gstNumber; }
     public String getPanNumber() { return panNumber; }
